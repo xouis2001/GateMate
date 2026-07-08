@@ -1,0 +1,120 @@
+# ============================================================
+# FACS 自动画门配置文件
+# ============================================================
+
+# 1. 核心算法参数
+core_settings:
+  sample_size: 10000
+  n_trials: 50
+  mahal_confidence: 0.99
+  random_seed: 42
+  imbalance_ratio_threshold: 0.003
+  imbalance_bic_penalty: 5000
+  silhouette_sample_cap: 5000
+  failed_trial_bic: 1e10
+
+# 1b. GMM 算法参数
+gmm:
+  n_init: 3
+  max_iter: 200
+  tol: 1e-3
+
+# 1c. 决策边界搜索参数
+decision_boundary:
+  grid_points: 2000
+  tolerance: 0.1
+
+# 1d. Staining Index 计算参数
+si_calculation:
+  min_events: 10
+  grid_size: 500
+
+# 2. 单细胞门参数
+singlet_gate:
+  enabled: true
+  cofactor: 150
+  n_mad: 3.0
+
+# 3. 通道自动发现规则 (★ 已增加 CytoFLEX 兼容: FSC-Width)
+channel_patterns:
+  fsc: ['FSC-A', 'FSC-H', 'FSC-W', 'fsc-a', 'FS-A', 'FS-H', 'FSC-Area', 'FS0-A']
+  ssc: ['SSC-A', 'SSC-H', 'SSC-W', 'ssc-a', 'SS-A', 'SS-H', 'SSC-Area', 'SS0-A']
+  fsc_h: ['FSC-H', 'FSC-HLin', 'FSC-Hlog', 'fsc-h', 'FS-H', 'FSC-Height', 'FS0-H']
+  fsc_w: ['FSC-W', 'FSC-WLin', 'FSC-Wlog', 'fsc-w', 'FS-W', 'FSC-Width', 'FS0-W']
+
+# 4. Optuna 寻优搜索范围
+optuna_ranges:
+  cofactor_min: 5.0
+  cofactor_max: 150.0
+  n_components_min: 2
+  n_components_max: 4
+  covariance_types: ['full', 'tied']
+
+# 5. 日志系统配置
+logging:
+  level: INFO
+  save_to_file: true
+  log_filename: gating_run.log
+
+# 6. 荧光通道分析 (★ 已根据你的 CytoFLEX 面板更新 marker_map)
+fluorescence:
+  enabled: true
+  cofactor: 150
+  channel_suffix: '-A'
+  min_events: 100
+  separation_threshold: 1.0
+  marker_map:
+    B525-A: "Annexin V"
+    B610-A: "B610 Marker"
+    B690-A: "B690 Marker"
+    Y585-A: "Y585 Marker"
+    Y610-A: "Crimson"
+    Y675-A: "Y675 Marker"
+    Y710-A: "Y710 Marker"
+    Y763-A: "Y763 Marker"
+    R660-A: "R660 Marker"
+    R712-A: "R712 Marker"
+    R763-A: "R763 Marker"
+    V450-A: "V450 Marker"
+    V525-A: "V525 Marker"
+    V610-A: "V610 Marker"
+    V660-A: "V660 Marker"
+    V763-A: "V763 Marker"
+
+# 7. 二维荧光通道配对分析
+channel_pairs:
+  pairs:
+    - ['B525-A', 'Y610-A']
+
+# 8. 对照样本设置
+control:
+  enabled: false
+  threshold_method: 'fpr'          # 'fpr' | 'percentile' | 'mean_sd' | 'gmm'
+  fpr: 0.01                        # FPR 法: 允许的假阳性率 (0.01 = 1%)
+  percentile_value: 99             # Percentile 法: 百分位数
+  n_sd: 2.576                      # Mean+SD 法: 标准差倍数
+  compute_all_methods: true        # 同时计算所有阈值方法
+  sensitivity_scan: true           # 阈值敏感性扫描
+  sensitivity_range: [95, 99.9]    # 敏感性扫描范围
+  sensitivity_steps: 50            # 敏感性扫描步数
+  priority: ['fmo', 'single_stained', 'unstained', 'isotype']  # 对照优先级
+
+  # 对照组列表 - 每个组指定类型、路径和适用通道
+  # 类型: unstained(双阴), single_stained(单阳), fmo(荧光减一), isotype(同型)
+  # applies_to_all: true 表示适用于所有通道（通常用于双阴对照）
+  # channels: 指定适用的通道列表（用于单阳、FMO等特定对照）
+  groups: []
+  # 示例配置（双色流式）:
+  # groups:
+  #   - name: '双阴对照'
+  #     type: 'unstained'
+  #     path: 'C:\data\unstained'
+  #     applies_to_all: true
+  #   - name: 'FITC单阳'
+  #     type: 'single_stained'
+  #     path: 'C:\data\single_FITC'
+  #     channels: ['B525-A']
+  #   - name: 'PE单阳'
+  #     type: 'single_stained'
+  #     path: 'C:\data\single_PE'
+  #     channels: ['R660-A']
